@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SumWar — Water vs Fire: Math Battle</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+        * {
+          box-sizing: border-box;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+        body {
+          font-family: 'Inter', sans-serif;
+          background: radial-gradient(circle at top, #1e293b 0%, #0b1120 65%, #020617 100%);
+          color: #f8fafc;
+          margin: 0;
+          min-height: 100vh;
+          overflow-x: hidden;
+        }
+        #gameCanvas {
+          display: block;
+          width: 100%;
+          height: 100%;
+          aspect-ratio: 1200 / 700;
+          border-radius: 1rem;
+          box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(148, 163, 184, 0.18);
+          background-color: #0f172a;
+          touch-action: manipulation;
+        }
+        .action-btn {
+          transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .action-btn:hover {
+          transform: translateY(-1px);
+        }
+        .action-btn:active {
+          transform: translateY(1px);
+        }
+        .modal-backdrop {
+          backdrop-filter: blur(6px);
+          -webkit-backdrop-filter: blur(6px);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-2 sm:p-4 md:p-6">
+
+<!-- Top Header & Quick Action Controls -->
+<header class="w-full max-w-[1200px] mb-3 flex flex-col sm:flex-row items-center justify-between gap-3 bg-slate-900/80 border border-slate-700/60 rounded-2xl px-4 py-3 shadow-xl">
+    <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 via-indigo-500 to-orange-500 flex items-center justify-center shadow-lg">
+            <span class="text-xl font-extrabold text-white">∑</span>
+        </div>
+        <div>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight leading-none bg-gradient-to-r from-sky-400 via-white to-orange-400 bg-clip-text text-transparent">
+                SumWar
+            </h1>
+            <p class="text-xs text-slate-400 font-medium mt-0.5">Water vs Fire: Math Battle</p>
+        </div>
+    </div>
+
+    <div class="flex flex-wrap items-center justify-center gap-2">
+        <button id="btnMenu" type="button"
+                class="action-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-semibold text-slate-100 flex items-center gap-1.5 shadow">
+            <span>🏠</span>
+            <span>Main Menu <span class="text-slate-400 hidden sm:inline">(R)</span></span>
+        </button>
+        <button id="btnPause" type="button"
+                class="action-btn px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/70 text-xs sm:text-sm font-semibold text-slate-100 flex items-center gap-1.5 shadow">
+            <span id="pauseIcon">⏸</span>
+            <span id="pauseLabel">Pause <span class="text-slate-400 hidden sm:inline">(P)</span></span>
+        </button>
+        <button id="btnHowTo" type="button"
+                class="action-btn px-3 py-2 rounded-xl bg-sky-600/90 hover:bg-sky-500 border border-sky-400/50 text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 shadow">
+            <span>❓</span>
+            <span>How to Play</span>
+        </button>
+        <button id="btnSound" type="button"
+                class="action-btn px-3 py-2 rounded-xl bg-emerald-600/90 hover:bg-emerald-500 border border-emerald-400/50 text-xs sm:text-sm font-semibold text-white flex items-center gap-1.5 shadow">
+            <span id="soundIcon">🔊</span>
+            <span id="soundLabel">Sound ON</span>
+        </button>
+    </div>
+</header>
+
+<!-- Responsive 1200x700 Canvas Wrapper -->
+<main class="w-full max-w-[1200px] relative">
+    <canvas id="gameCanvas" width="1200" height="700" tabindex="0" aria-label="SumWar game arena"></canvas>
+</main>
+
+<!-- Subtle Footer Controls Reference -->
+<footer class="w-full max-w-[1200px] mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-1 text-xs text-slate-400">
+    <div><span class="text-sky-400 font-bold">WATER (Left):</span> W / S Move &bull; D Fire &bull; A Ulti</div>
+    <div><span class="text-orange-400 font-bold">FIRE (Right, 2P):</span> ↑ / ↓ Move &bull; ← Fire &bull; → Ulti</div>
+    <div><span class="text-slate-300 font-semibold">Menu:</span> R &bull; <span class="text-slate-300 font-semibold">Pause:</span> P</div>
+</footer>
+
+<!-- How to Play Modal (replaces alert/JOptionPane) -->
+<div id="howToModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 modal-backdrop p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden">
+        <div class="bg-gradient-to-r from-sky-600 via-slate-800 to-orange-600 px-6 py-4 flex items-center justify-between">
+            <h2 class="text-lg font-extrabold text-white tracking-tight">How to Play — SumWar</h2>
+            <button id="closeModalX" type="button" class="text-white/80 hover:text-white text-2xl leading-none font-bold px-2">&times;</button>
+        </div>
+        <div class="p-6 space-y-4 text-sm text-slate-200 leading-relaxed">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="bg-sky-950/50 border border-sky-700/50 rounded-xl p-3">
+                    <div class="font-bold text-sky-400 mb-1">Water Tank (Left)</div>
+                    <ul class="space-y-1 text-xs text-slate-300">
+                        <li><strong class="text-white">W / S</strong> — Move Up / Down</li>
+                        <li><strong class="text-white">D</strong> — Fire Water Droplet</li>
+                        <li><strong class="text-white">A</strong> — Activate Tsunami Ulti</li>
+                    </ul>
+                </div>
+                <div class="bg-orange-950/50 border border-orange-700/50 rounded-xl p-3">
+                    <div class="font-bold text-orange-400 mb-1">Fire Tank (Right, 2P)</div>
+                    <ul class="space-y-1 text-xs text-slate-300">
+                        <li><strong class="text-white">↑ / ↓</strong> — Move Up / Down</li>
+                        <li><strong class="text-white">←</strong> — Fire Flame Ball</li>
+                        <li><strong class="text-white">→</strong> — Activate Flame Ulti</li>
+                    </ul>
+                </div>
+            </div>
+            <ul class="space-y-2 text-xs sm:text-sm text-slate-300 list-disc pl-5">
+                <li><strong class="text-white">Math Gates:</strong> Refresh every 20 seconds. Positive green gates multiply your balls (<span class="text-emerald-400 font-semibold">+delta</span>). Negative crimson gates absorb them until exhausted or after 20 total hits.</li>
+                <li><strong class="text-white">Energy Shields:</strong> Appear periodically. Friendly mobs passing through gain a speed boost; enemy mobs are stopped and damage the shield.</li>
+                <li><strong class="text-white">Defense Rule:</strong> Defeat <strong class="text-amber-400">20 enemy units</strong> inside your half to charge your Ultimate Army (15-mob formation)!</li>
+                <li><strong class="text-white">Main Menu:</strong> Press <strong class="text-white">R</strong> anytime. <strong class="text-white">Pause:</strong> Press <strong class="text-white">P</strong>.</li>
+            </ul>
+        </div>
+        <div class="px-6 py-4 bg-slate-950/50 border-t border-slate-800 flex justify-end">
+            <button id="closeModalBtn" type="button"
+                    class="action-btn px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow">
+                Got it!
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+      "use strict";
+
+      // ============================================================
+      // 1. GAME CONFIG (Exact constants from GameConfig.java)
+      // ============================================================
+      const GameConfig = {
+        PANEL_WIDTH: 1200,
+        PANEL_HEIGHT: 700,
+        HUD_HEIGHT: 66,
+        PLAYFIELD_TOP: 66 + 12,        // 78
+        PLAYFIELD_BOTTOM: 700 - 12,    // 688
+        MID_X: 600,
+
+        BASE_WIDTH: 64,
+        WATER_PUMP_X: 96,
+        FIRE_PUMP_X: 1200 - 96,        // 1104
+
+        PUMP_WIDTH: 44,
+        PUMP_HEIGHT: 56,
+        PUMP_SPEED: 5.4,
+
+        MOB_RADIUS: 10,
+        MOB_SPEED: 5.2,
+        MAX_MOBS_PER_TEAM: 85,
+        SPAWN_COOLDOWN_MS: 320,
+        MAX_BASE_HP: 100,
+        TICK_MS: 16,
+
+        KILLS_FOR_ULTIMATE: 20,
+        GATE_REFRESH_MS: 20000,
+        OBSTACLE_INTERVAL_MS: 11000,
+        OBSTACLE_DURATION_MS: 7500,
+
+        COLORS: {
+          WATER_PRIMARY: "#5b9bd5",
+          WATER_HIGHLIGHT: "#94c4ec",
+          WATER_DARK: "#01579b",
+          FIRE_PRIMARY: "#e8906a",
+          FIRE_HIGHLIGHT: "#f4b596",
+          FIRE_DARK: "#bf360c",
+          GATE_POSITIVE: "#059669",
+          GATE_NEGATIVE: "#e11d48",
+          GATE_POS_TEXT: "#5fae8b",
+          GATE_NEG_TEXT: "#d9778a",
+          HUD_BG: "#0f172a",
+          GOLD: "#facc15"
+        },
+
+        DIFFICULTY: {
+          EASY:   { name: "EASY",   aiSpawnIntervalMs: 2600, gatesMove: false },
+          MEDIUM: { name: "MEDIUM", aiSpawnIntervalMs: 1850, gatesMove: true  },
+          HARD:   { name: "HARD",   aiSpawnIntervalMs: 1300, gatesMove: true  }
+        }
+      };
+
+      const Team = { WATER: "WATER", FIRE: "FIRE" };
+      const State = { SETUP: "SETUP", PLAYING: "PLAYING", PAUSED: "PAUSED", GAME_OVER: "GAME_OVER" };
+      const Mode = { VS_AI: "VS_AI", TWO_PLAYER: "TWO_PLAYER" };
+
+      // ============================================================
+      // 2. SOUND MANAGER (Procedural Web Audio API)
+      // ============================================================
+      class SoundManager {
+        constructor() {
+          this.ctx = null;
+          this.muted = false;
+        }
+
+        ensureContext() {
+          if (this.muted) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === "suspended") {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        }
+
+        toggleMute() {
+          this.muted = !this.muted;
+          return this.muted;
+        }
+
+        playTone(freqStart, freqEnd, duration, type = "sine", volume = 0.09, delay = 0) {
+          const ctx = this.ensureContext();
+          if (!ctx) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freqStart, now);
+          if (freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.linearRampToValueAtTime(volume, now + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        }
+
+        playWaterSpawn() {
+          this.playTone(420, 680, 0.08, "sine", 0.07);
+        }
+
+        playFireSpawn() {
+          this.playTone(260, 140, 0.09, "triangle", 0.08);
+        }
+
+        playGateBonus() {
+          this.playTone(523.25, 523.25, 0.08, "triangle", 0.07, 0);
+          this.playTone(659.25, 659.25, 0.09, "triangle", 0.07, 0.05);
+          this.playTone(783.99, 880, 0.12, "triangle", 0.07, 0.10);
+        }
+
+        playGatePenalty() {
+          this.playTone(220, 120, 0.14, "sawtooth", 0.05);
+        }
+
+        playSplash() {
+          this.playTone(180 + Math.random() * 120, 70, 0.06, "triangle", 0.045);
+        }
+
+        playVictory() {
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((n, i) => {
+            this.playTone(n, n, 0.18, "triangle", 0.09, i * 0.09);
+          });
+        }
+
+        playFireworkPop() {
+          this.playTone(300 + Math.random() * 300, 90, 0.15, "sine", 0.05);
+        }
+      }
+
+      const sound = new SoundManager();
+
+      // ============================================================
+      // 3. HELPER FUNCTIONS
+      // ============================================================
+      function randInt(n) {
+        return Math.floor(Math.random() * n);
+      }
+
+      function drawRoundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      function formatHp(hp) {
+        if (Math.abs(hp - Math.round(hp)) < 0.01) {
+          return String(Math.round(hp));
+        }
+        return hp.toFixed(2);
+      }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace("#", "");
+        const bigint = parseInt(clean, 16);
+        const r = (bigint >> 16) & 255;
+        const g = (bigint >> 8) & 255;
+        const b = bigint & 255;
+        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+      }
+
+      // ============================================================
+      // 4. GAME ENTITIES
+      // ============================================================
+
+      // --- GateOperation.java ---
+      class GateOperation {
+        constructor(netDelta) {
+          this.netDelta = netDelta === 0 ? 2 : netDelta;
+          this.expression = GateOperation.generateExpression(this.netDelta);
+        }
+
+        static generateExpression(result) {
+          const style = randInt(6);
+          if (result > 0) {
+            switch (style) {
+              case 0: {
+                if (result === 1) return "1 + 0";
+                const a = 1 + randInt(result - 1);
+                const b = result - a;
+                return `${a} + ${b}`;
+              }
+              case 1: {
+                const b = 1 + randInt(5);
+                const a = result + b;
+                return `${a} - ${b}`;
+              }
+              case 2: {
+                const divisor = 2 + randInt(2);
+                const dividend = result * divisor;
+                if (dividend <= 12) {
+                  return `${dividend} ÷ ${divisor}`;
+                }
+                const a = 1 + randInt(Math.max(1, result - 1));
+                return `${a} + ${result - a}`;
+              }
+              case 3: {
+                if (result === 1) return "1 × 1";
+                if (result === 2) return "2 × 1";
+                if (result === 3) return "3 × 1";
+                if (result === 4) return "2 × 2";
+                if (result === 6) return Math.random() < 0.5 ? "2 × 3" : "3 × 2";
+                const b = 2 + randInt(4);
+                return `${result + b} - ${b}`;
+              }
+              case 4: {
+                const c = 1 + randInt(4);
+                const total = result + c;
+                const a = 1 + randInt(Math.max(1, total - 1));
+                const b = total - a;
+                return `${a} + ${b} - ${c}`;
+              }
+              default: {
+                if (result >= 3 && result <= 5) {
+                  const diff = result - 4;
+                  if (diff === 0) return "2 × 2";
+                  return diff > 0 ? `2 × 2 + ${diff}` : `2 × 2 - ${Math.abs(diff)}`;
+                }
+                const a = 1 + randInt(Math.max(1, result - 1));
+                return `${a} + ${result - a}`;
+              }
+            }
+          } else {
+            const absVal = Math.abs(result);
+            switch (style % 4) {
+              case 0: {
+                const a = 1 + randInt(4);
+                const b = a + absVal;
+                return `${a} - ${b}`;
+              }
+              case 1: {
+                const a = 1 + randInt(2);
+                const b = 1 + randInt(3);
+                const c = a + b + absVal;
+                return `${a} + ${b} - ${c}`;
+              }
+              case 2: {
+                const sub = 4 + absVal;
+                return `2 × 2 - ${sub}`;
+              }
+              default: {
+                const sub = 3 + absVal;
+                return `6 ÷ 2 - ${sub}`;
+              }
+            }
+          }
+        }
+      }
+
+      // --- Gate.java ---
+      let gateIdCounter = 1;
+      class Gate {
+        constructor(x, y, netDelta, vy) {
+          this.id = gateIdCounter++;
+          this.x = x;
+          this.y = y;
+          this.width = 88;
+          this.height = 96;
+          this.vy = vy;
+
+          const op = new GateOperation(netDelta);
+          this.netDelta = op.netDelta;
+          this.mathExpression = op.expression;
+
+          this.remainingAbsorbCharges = this.netDelta < 0 ? Math.abs(this.netDelta) : 999;
+          this.hits = 0;
+          this.lastWaterTriggerMs = 0;
+          this.lastFireTriggerMs = 0;
+        }
+
+        update(canMove) {
+          if (Math.abs(this.vy) < 0.001 && !canMove) return;
+          this.y += this.vy;
+          const minY = GameConfig.PLAYFIELD_TOP + 12;
+          const maxY = GameConfig.PLAYFIELD_BOTTOM - 12 - this.height;
+          if (this.y <= minY) {
+            this.y = minY;
+            this.vy = Math.abs(this.vy);
+          } else if (this.y >= maxY) {
+            this.y = maxY;
+            this.vy = -Math.abs(this.vy);
+          }
+        }
+
+        registerHit() {
+          this.hits++;
+        }
+
+        isExhausted() {
+          return this.netDelta < 0 && this.remainingAbsorbCharges <= 0;
+        }
+
+        isFaded() {
+          return this.hits >= 20 || this.isExhausted();
+        }
+
+        isMoving() {
+          return Math.abs(this.vy) > 0.001;
+        }
+
+        bounce(direction) {
+          this.vy = direction * Math.abs(this.vy);
+        }
+
+        setY(newY) {
+          const minY = GameConfig.PLAYFIELD_TOP + 12;
+          const maxY = GameConfig.PLAYFIELD_BOTTOM - 12 - this.height;
+          this.y = Math.max(minY, Math.min(maxY, newY));
+        }
+
+        intersects(mob) {
+          const r = GameConfig.MOB_RADIUS;
+          return (
+            mob.x + r >= this.x &&
+            mob.x - r <= this.x + this.width &&
+            mob.y + r >= this.y &&
+            mob.y - r <= this.y + this.height
+          );
+        }
+
+        canTriggerPositive(team, now) {
+          if (team === Team.WATER) {
+            if (now - this.lastWaterTriggerMs >= 380) {
+              this.lastWaterTriggerMs = now;
+              return true;
+            }
+            return false;
+          } else {
+            if (now - this.lastFireTriggerMs >= 380) {
+              this.lastFireTriggerMs = now;
+              return true;
+            }
+            return false;
+          }
+        }
+
+        consumeNegativeCharge() {
+          if (this.remainingAbsorbCharges > 0) {
+            this.remainingAbsorbCharges--;
+            return true;
+          }
+          return false;
+        }
+
+        isPositive() {
+          return this.netDelta > 0;
+        }
+
+        draw(ctx, expiringSoon, now) {
+          ctx.save();
+          if (this.isFaded()) {
+            ctx.globalAlpha = 0.35;
+          } else if (expiringSoon) {
+            const pulse = 0.72 + 0.28 * Math.sin(now / 90);
+            ctx.globalAlpha = pulse;
+          }
+
+          drawRoundRect(ctx, this.x, this.y, this.width, this.height, 22);
+          ctx.fillStyle = this.netDelta > 0 ? GameConfig.COLORS.GATE_POSITIVE : GameConfig.COLORS.GATE_NEGATIVE;
+          ctx.fill();
+
+          if (expiringSoon && !this.isFaded()) {
+            ctx.strokeStyle = "#fde047";
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 20px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(this.mathExpression, this.x + this.width / 2, this.y + this.height / 2 + 1);
+
+          ctx.restore();
+        }
+      }
+
+      // --- Obstacle.java ---
+      class Obstacle {
+        constructor(x, y, waterSide) {
+          this.x = x;
+          this.y = y;
+          this.width = 30;
+          this.height = 104;
+          this.waterSide = waterSide;
+          this.maxHp = 6;
+          this.hp = 6;
+        }
+
+        isDestroyed() {
+          return this.hp <= 0;
+        }
+
+        handleMobInteraction(mob) {
+          if (!mob.alive || this.isDestroyed()) return false;
+          const r = GameConfig.MOB_RADIUS;
+          const closestX = Math.max(this.x, Math.min(mob.x, this.x + this.width));
+          const closestY = Math.max(this.y, Math.min(mob.y, this.y + this.height));
+          const dx = mob.x - closestX;
+          const dy = mob.y - closestY;
+          if (dx * dx + dy * dy >= r * r) return false;
+
+          const isFriendly =
+            (this.waterSide && mob.team === Team.WATER) ||
+            (!this.waterSide && mob.team === Team.FIRE);
+
+          if (isFriendly) {
+            mob.applySpeedBoost(55);
+            return false;
+          } else {
+            mob.kill();
+            this.hp--;
+            return true;
+          }
+        }
+
+        draw(ctx) {
+          if (this.isDestroyed()) return;
+          ctx.save();
+          drawRoundRect(ctx, this.x, this.y, this.width, this.height, 14);
+          ctx.fillStyle = this.waterSide ? "#0284c7" : "#ea580c";
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 16px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(String(this.hp), this.x + this.width / 2, this.y + this.height / 2 + 1);
+          ctx.restore();
+        }
+      }
+
+      // --- Pump.java ---
+      class Pump {
+        constructor(team, x, y) {
+          this.team = team;
+          this.x = x;
+          this.y = y;
+          this.lastSpawnTimeMs = 0;
+        }
+
+        moveUp() {
+          this.y -= GameConfig.PUMP_SPEED;
+          const minY = GameConfig.PLAYFIELD_TOP + GameConfig.PUMP_HEIGHT / 2 + 18;
+          if (this.y < minY) this.y = minY;
+        }
+
+        moveDown() {
+          this.y += GameConfig.PUMP_SPEED;
+          const maxY = GameConfig.PLAYFIELD_BOTTOM - GameConfig.PUMP_HEIGHT / 2 - 14;
+          if (this.y > maxY) this.y = maxY;
+        }
+
+        canSpawn(now) {
+          return now - this.lastSpawnTimeMs >= GameConfig.SPAWN_COOLDOWN_MS;
+        }
+
+        markSpawned(now) {
+          this.lastSpawnTimeMs = now;
+        }
+
+        getSpawnX() {
+          return this.team === Team.WATER
+            ? this.x + GameConfig.PUMP_WIDTH / 2 + 14
+            : this.x - GameConfig.PUMP_WIDTH / 2 - 14;
+        }
+
+        draw(ctx, now, ultRatio, ultReady) {
+          ctx.save();
+          // Nozzle barrel
+          ctx.fillStyle = "#334155";
+          const barrelX = this.team === Team.WATER ? this.x + 21 : this.x - 43;
+          drawRoundRect(ctx, barrelX, this.y - 11, 22, 22, 8);
+          ctx.fill();
+
+          // Glowing aura when ulti ready
+          if (ultReady) {
+            const pulse = 6 + Math.sin(now / 120) * 3;
+            ctx.fillStyle = "rgba(250, 204, 21, 0.35)";
+            drawRoundRect(ctx, this.x - 25 - pulse, this.y - 31 - pulse, 50 + pulse * 2, 62 + pulse * 2, 22);
+            ctx.fill();
+          }
+
+          // Tank body
+          const teamColor = this.team === Team.WATER ? "#0284c7" : "#ea580c";
+          ctx.fillStyle = ultReady ? GameConfig.COLORS.GOLD : teamColor;
+          drawRoundRect(ctx, this.x - 25, this.y - 31, 50, 62, 18);
+          ctx.fill();
+
+          ctx.strokeStyle = ultReady ? "#ffffff" : "rgba(255,255,255,0.4)";
+          ctx.lineWidth = ultReady ? 2.5 : 1.5;
+          ctx.stroke();
+
+          ctx.restore();
+        }
+      }
+
+      // --- Mob.java ---
+      class Mob {
+        constructor(team, x, y, vx, vy) {
+          this.team = team;
+          this.x = x;
+          this.y = y;
+          this.vx = vx;
+          this.vy = vy;
+          this.alive = true;
+          this.animPhase = Math.random() * Math.PI * 2;
+          this.speedBoostTimer = 0;
+          this.passedGateIds = new Set();
+        }
+
+        applySpeedBoost(durationFrames) {
+          this.speedBoostTimer = Math.max(this.speedBoostTimer, durationFrames);
+        }
+
+        applyCrowdSeparation(allMobs) {
+          const minSeparation = GameConfig.MOB_RADIUS * 2.05;
+          const minSepSq = minSeparation * minSeparation;
+          let pushX = 0;
+          let pushY = 0;
+
+          for (let i = 0; i < allMobs.length; i++) {
+            const other = allMobs[i];
+            if (other === this || !other.alive || other.team !== this.team) continue;
+            const dx = this.x - other.x;
+            const dy = this.y - other.y;
+            const distSq = dx * dx + dy * dy;
+            if (distSq > 0.001 && distSq < minSepSq) {
+              const dist = Math.sqrt(distSq);
+              const overlap = (minSeparation - dist) / minSeparation;
+              pushX += (dx / dist) * overlap * 0.6;
+              pushY += (dy / dist) * overlap * 0.9;
+            }
+          }
+
+          this.x += Math.max(-1.1, Math.min(1.1, pushX));
+          this.y += pushY;
+          this.vy += pushY * 0.12;
+          this.vy *= 0.92;
+        }
+
+        update() {
+          const inEnemyTerritory =
+            (this.team === Team.WATER && this.x > GameConfig.MID_X) ||
+            (this.team === Team.FIRE && this.x < GameConfig.MID_X);
+          const territoryMultiplier = inEnemyTerritory ? 0.55 : 1.0;
+          const boostMultiplier = this.speedBoostTimer > 0 ? 1.45 : 1.0;
+          if (this.speedBoostTimer > 0) this.speedBoostTimer--;
+
+          const totalMult = territoryMultiplier * boostMultiplier;
+          this.x += this.vx * totalMult;
+          this.y += this.vy;
+          this.animPhase += 0.18 * totalMult;
+
+          const minY = GameConfig.PLAYFIELD_TOP + GameConfig.MOB_RADIUS;
+          const maxY = GameConfig.PLAYFIELD_BOTTOM - GameConfig.MOB_RADIUS;
+          if (this.y < minY) {
+            this.y = minY;
+            this.vy = Math.abs(this.vy);
+          } else if (this.y > maxY) {
+            this.y = maxY;
+            this.vy = -Math.abs(this.vy);
+          }
+        }
+
+        hasPassedGate(gateId) {
+          return this.passedGateIds.has(gateId);
+        }
+
+        markGatePassed(gateId) {
+          this.passedGateIds.add(gateId);
+        }
+
+        copyPassedGatesFrom(other) {
+          other.passedGateIds.forEach((id) => this.passedGateIds.add(id));
+        }
+
+        kill() {
+          this.alive = false;
+        }
+
+        collidesWith(other) {
+          const dx = this.x - other.x;
+          const dy = this.y - other.y;
+          const minDist = GameConfig.MOB_RADIUS * 2.0;
+          return dx * dx + dy * dy <= minDist * minDist;
+        }
+
+        draw(ctx) {
+          const r = GameConfig.MOB_RADIUS;
+          const bob = Math.sin(this.animPhase) * 1.4;
+          const cx = this.x;
+          const cy = this.y + bob;
+
+          if (this.speedBoostTimer > 0) {
+            ctx.fillStyle = this.team === Team.WATER
+              ? "rgba(56, 189, 248, 0.36)"
+              : "rgba(251, 146, 60, 0.36)";
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, r + 5, r + 3, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          if (this.team === Team.WATER) {
+            this.drawWaterDroplet(ctx, cx, cy, r);
+          } else {
+            this.drawFireBall(ctx, cx, cy, r);
+          }
+        }
+
+        drawWaterDroplet(ctx, cx, cy, r) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r - 3);
+          ctx.bezierCurveTo(cx + r + 2, cy - 2, cx + r + 1, cy + r, cx, cy + r);
+          ctx.bezierCurveTo(cx - r - 1, cy + r, cx - r - 2, cy - 2, cx, cy - r - 3);
+          ctx.closePath();
+
+          ctx.fillStyle = GameConfig.COLORS.WATER_PRIMARY;
+          ctx.fill();
+          ctx.strokeStyle = GameConfig.COLORS.WATER_DARK;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = GameConfig.COLORS.WATER_HIGHLIGHT;
+          ctx.beginPath();
+          ctx.ellipse(cx - r / 2 + 2, cy - r / 3 + 3, 2, 3, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Eyes
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(cx + 1.5, cy + 0.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(cx + 6.5, cy + 0.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#000000";
+          ctx.beginPath();
+          ctx.ellipse(cx + 2, cy + 0.5, 1, 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx + 7, cy + 0.5, 1, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        drawFireBall(ctx, cx, cy, r) {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r - 4);
+          ctx.bezierCurveTo(cx + r + 3, cy - 4, cx + r + 1, cy + r, cx, cy + r);
+          ctx.bezierCurveTo(cx - r - 1, cy + r, cx - r - 3, cy - 4, cx, cy - r - 4);
+          ctx.closePath();
+
+          ctx.fillStyle = GameConfig.COLORS.FIRE_PRIMARY;
+          ctx.fill();
+
+          ctx.fillStyle = GameConfig.COLORS.FIRE_HIGHLIGHT;
+          ctx.beginPath();
+          ctx.arc(cx, cy + r / 4, r / 2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = GameConfig.COLORS.FIRE_DARK;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // Eyes
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(cx - 5.5, cy + 0.5, 2.5, 0, Math.PI * 2);
+          ctx.arc(cx - 0.5, cy + 0.5, 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = "#000000";
+          ctx.beginPath();
+          ctx.ellipse(cx - 6, cy + 0.5, 1, 1.5, 0, 0, Math.PI * 2);
+          ctx.ellipse(cx - 1, cy + 0.5, 1, 1.5, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // --- Particle.java ---
+      class Particle {
+        constructor(x, y, vx, vy, size, color) {
+          this.x = x;
+          this.y = y;
+          this.vx = vx;
+          this.vy = vy;
+          this.size = size;
+          this.color = color;
+          this.life = 24;
+          this.maxLife = 24;
+        }
+
+        update() {
+          this.x += this.vx;
+          this.y += this.vy;
+          this.life--;
+        }
+
+        isAlive() {
+          return this.life > 0;
+        }
+
+        draw(ctx) {
+          const alpha = Math.max(0, this.life / this.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = this.color;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.size / 2, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      // --- FloatingText.java ---
+      class FloatingText {
+        constructor(x, y, text, color) {
+          this.x = x;
+          this.y = y;
+          this.text = text;
+          this.color = color;
+          this.life = 42;
+          this.maxLife = 42;
+        }
+
+        update() {
+          this.y -= 0.7;
+          this.life--;
+        }
+
+        isAlive() {
+          return this.life > 0;
+        }
+
+        draw(ctx) {
+          const alpha = Math.max(0, this.life / this.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.font = "bold 16px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "alphabetic";
+          ctx.fillStyle = "#ffffff";
+          ctx.fillText(this.text, this.x + 1, this.y + 1);
+          ctx.fillStyle = this.color;
+          ctx.fillText(this.text, this.x, this.y);
+          ctx.restore();
+        }
+      }
+
+      // ============================================================
+      // 5. MAIN GAME ENGINE
+      // ============================================================
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      const game = {
+        state: State.SETUP,
+        mode: Mode.VS_AI,
+        difficulty: GameConfig.DIFFICULTY.EASY,
+
+        pressedKeys: new Set(),
+        waterPump: null,
+        firePump: null,
+        mobs: [],
+        gates: [],
+        obstacles: [],
+        particles: [],
+        fireworks: [],
+        floatingTexts: [],
+
+        waterBaseHp: GameConfig.MAX_BASE_HP,
+        fireBaseHp: GameConfig.MAX_BASE_HP,
+        waterScore: 0,
+        fireScore: 0,
+        winnerText: "",
+
+        waterKills: 0,
+        fireKills: 0,
+        waterUltReady: false,
+        fireUltReady: false,
+
+        lastAiSpawnMs: 0,
+        aiTargetY: 350,
+        lastGateRefreshMs: 0,
+        gateWarningAnnounced: false,
+        lastObstacleCycleMs: 0,
+        obstaclesActive: false,
+
+        // Setup Screen Button Hitboxes (exact match to GamePanel.java)
+        buttons: {
+          mode1P:    { x: 320, y: 235, w: 265, h: 62 },
+          mode2P:    { x: 615, y: 235, w: 265, h: 62 },
+          diffEasy:  { x: 320, y: 355, w: 172, h: 58 },
+          diffMed:   { x: 514, y: 355, w: 172, h: 58 },
+          diffHard:  { x: 708, y: 355, w: 172, h: 58 },
+          startGame: { x: 430, y: 465, w: 340, h: 66 }
+        },
+
+        initObjects() {
+          const centerY = (GameConfig.PLAYFIELD_TOP + GameConfig.PLAYFIELD_BOTTOM) / 2;
+          this.waterPump = new Pump(Team.WATER, GameConfig.WATER_PUMP_X, centerY);
+          this.firePump = new Pump(Team.FIRE, GameConfig.FIRE_PUMP_X, centerY);
+
+          this.mobs = [];
+          this.obstacles = [];
+          this.particles = [];
+          this.fireworks = [];
+          this.floatingTexts = [];
+
+          this.waterBaseHp = GameConfig.MAX_BASE_HP;
+          this.fireBaseHp = GameConfig.MAX_BASE_HP;
+          this.waterScore = 0;
+          this.fireScore = 0;
+          this.winnerText = "";
+
+          this.waterKills = 0;
+          this.fireKills = 0;
+          this.waterUltReady = false;
+          this.fireUltReady = false;
+          this.gateWarningAnnounced = false;
+          this.obstaclesActive = false;
+
+          this.spawnGates();
+
+          const now = performance.now();
+          this.lastAiSpawnMs = now;
+          this.lastGateRefreshMs = now;
+          this.lastObstacleCycleMs = now;
+        },
+
+        openSetupScreen() {
+          this.initObjects();
+          this.state = State.SETUP;
+          updatePauseButtonUI();
+          canvas.focus();
+        },
+
+        beginMatchNow() {
+          sound.ensureContext();
+          this.initObjects();
+          this.state = State.PLAYING;
+          sound.playGateBonus();
+          updatePauseButtonUI();
+          canvas.focus();
+        },
+
+        togglePause() {
+          if (this.state === State.PLAYING) {
+            this.state = State.PAUSED;
+          } else if (this.state === State.PAUSED) {
+            this.state = State.PLAYING;
+          }
+          updatePauseButtonUI();
+          canvas.focus();
+        },
+
+        spawnGates() {
+          this.gates = [];
+          const areaHeight = GameConfig.PLAYFIELD_BOTTOM - GameConfig.PLAYFIELD_TOP;
+          const gateCount = 3;
+          const gateHeight = 96;
+          const gateWidth = 88;
+
+          const sliceHeight = (areaHeight - 24) / gateCount;
+          const baseCenterX = GameConfig.MID_X - gateWidth / 2;
+
+          const signPool = [true, false, randInt(100) < 62];
+          for (let i = signPool.length - 1; i > 0; i--) {
+            const j = randInt(i + 1);
+            [signPool[i], signPool[j]] = [signPool[j], signPool[i]];
+          }
+
+          for (let i = 0; i < gateCount; i++) {
+            const sliceStart = GameConfig.PLAYFIELD_TOP + 12 + i * sliceHeight;
+            const maxJitterY = Math.max(4, sliceHeight - gateHeight - 8);
+            const gy = sliceStart + Math.random() * maxJitterY;
+            const gx = baseCenterX + (randInt(37) - 18);
+
+            let vy;
+            if (this.difficulty === GameConfig.DIFFICULTY.EASY) {
+              vy = randInt(3) === 0 ? (Math.random() < 0.5 ? 1 : -1) * 0.75 : 0.0;
+            } else if (this.difficulty === GameConfig.DIFFICULTY.MEDIUM) {
+              vy = (Math.random() < 0.5 ? 1 : -1) * (0.85 + Math.random() * 0.55);
+            } else {
+              vy = (Math.random() < 0.5 ? 1 : -1) * (1.25 + Math.random() * 0.65);
+            }
+
+            this.gates.push(this.createRandomGateWithSign(gx, gy, vy, signPool[i]));
+          }
+        },
+
+        createRandomGateWithSign(x, y, vy, positive) {
+          let netDelta;
+          if (positive) {
+            if (this.difficulty === GameConfig.DIFFICULTY.EASY) netDelta = 1 + randInt(4);
+            else if (this.difficulty === GameConfig.DIFFICULTY.MEDIUM) netDelta = 2 + randInt(4);
+            else netDelta = 2 + randInt(5);
+          } else {
+            if (this.difficulty === GameConfig.DIFFICULTY.EASY) netDelta = -(1 + randInt(3));
+            else if (this.difficulty === GameConfig.DIFFICULTY.MEDIUM) netDelta = -(2 + randInt(3));
+            else netDelta = -(2 + randInt(4));
+          }
+          return new Gate(x, y, netDelta, vy);
+        },
+
+        resolveGateCollisions() {
+          const gap = 4;
+          const ordered = [...this.gates].sort((a, b) => a.y - b.y);
+          for (let i = 0; i < ordered.length - 1; i++) {
+            const upper = ordered[i];
+            const lower = ordered[i + 1];
+            const overlap = upper.y + upper.height + gap - lower.y;
+            if (overlap <= 0) continue;
+
+            upper.bounce(-1);
+            lower.bounce(1);
+
+            const upperShare = !upper.isMoving() ? 0.0 : !lower.isMoving() ? 1.0 : 0.5;
+            upper.setY(upper.y - overlap * upperShare);
+            lower.setY(upper.y + upper.height + gap);
+            upper.setY(Math.min(upper.y, lower.y - upper.height - gap));
+          }
+        },
+
+        spawnTemporaryObstacles() {
+          this.obstacles = [];
+          const minY = GameConfig.PLAYFIELD_TOP + 28;
+          const maxY = GameConfig.PLAYFIELD_BOTTOM - 135;
+
+          const waterObsX = GameConfig.WATER_PUMP_X + 150 + randInt(130);
+          const waterObsY = minY + randInt(Math.max(1, maxY - minY));
+          this.obstacles.push(new Obstacle(waterObsX, waterObsY, true));
+
+          const fireObsX = GameConfig.FIRE_PUMP_X - 180 - randInt(130);
+          const fireObsY = minY + randInt(Math.max(1, maxY - minY));
+          this.obstacles.push(new Obstacle(fireObsX, fireObsY, false));
+
+          if (this.difficulty !== GameConfig.DIFFICULTY.EASY) {
+            const secondWaterY = waterObsY > (minY + maxY) / 2 ? minY + 15 : maxY - 15;
+            const secondFireY = fireObsY > (minY + maxY) / 2 ? minY + 15 : maxY - 15;
+            this.obstacles.push(new Obstacle(waterObsX + 90, secondWaterY, true));
+            this.obstacles.push(new Obstacle(fireObsX - 90, secondFireY, false));
+          }
+        },
+
+        launchFireworksFromTank(pump, isWater) {
+          const startX = pump.x;
+          const startY = pump.y - 20;
+          const dirX = isWater ? 1.0 : -1.0;
+
+          const palette = isWater
+            ? ["#38bdf8", "#facc15", "#34d399", "#c084fc", "#ffffff"]
+            : ["#fb923c", "#facc15", "#f43f5e", "#fde047", "#ffffff"];
+
+          this.spawnBurst(startX, startY, "#facc15", 16);
+
+          for (let i = 0; i < 5; i++) {
+            const vx = dirX * (3.5 + i * 1.15) + (Math.random() - 0.5) * 1.2;
+            const vy = -(4.8 + Math.random() * 2.6);
+            const fuse = 18 + i * 5;
+            this.fireworks.push({
+              x: startX,
+              y: startY,
+              vx,
+              vy,
+              fuseFrames: fuse,
+              primaryColor: palette[i % palette.length],
+              secondaryColor: palette[(i + 2) % palette.length]
+            });
+          }
+        },
+
+        detonateFirework(fw) {
+          const outerCount = 34;
+          for (let i = 0; i < outerCount; i++) {
+            const angle = (Math.PI * 2 * i) / outerCount + (Math.random() - 0.5) * 0.12;
+            const speed = 2.4 + Math.random() * 2.2;
+            this.particles.push(
+              new Particle(fw.x, fw.y, Math.cos(angle) * speed, Math.sin(angle) * speed, 6 + randInt(5), fw.primaryColor)
+            );
+          }
+          const innerCount = 20;
+          for (let i = 0; i < innerCount; i++) {
+            const angle = (Math.PI * 2 * i) / innerCount;
+            const speed = 1.1 + Math.random() * 1.2;
+            this.particles.push(
+              new Particle(fw.x, fw.y, Math.cos(angle) * speed, Math.sin(angle) * speed, 5 + randInt(4), fw.secondaryColor)
+            );
+          }
+          this.spawnBurst(fw.x, fw.y, "#ffffff", 10);
+          sound.playFireworkPop();
+        },
+
+        activateUltimate(team) {
+          const cols = 3;
+          const rows = 5;
+          const colSpacing = 26;
+          const rowSpacing = 24;
+
+          if (team === Team.WATER) {
+            this.waterUltReady = false;
+            this.waterKills = 0;
+            const startX = this.waterPump.getSpawnX() + 18;
+            const centerY = this.waterPump.y;
+
+            for (let c = 0; c < cols; c++) {
+              for (let r = 0; r < rows; r++) {
+                const sx = startX - c * colSpacing;
+                const sy = Math.max(
+                  GameConfig.PLAYFIELD_TOP + 20,
+                  Math.min(GameConfig.PLAYFIELD_BOTTOM - 20, centerY + (r - 2) * rowSpacing)
+                );
+                this.mobs.push(new Mob(Team.WATER, sx, sy, GameConfig.MOB_SPEED * 1.1, 0));
+              }
+            }
+            this.spawnBurst(startX, centerY, "#facc15", 24);
+            this.floatingTexts.push(new FloatingText(startX, centerY - 35, "TSUNAMI ARMY!", GameConfig.COLORS.WATER_PRIMARY));
+            sound.playVictory();
+          } else {
+            this.fireUltReady = false;
+            this.fireKills = 0;
+            const startX = this.firePump.getSpawnX() - 18;
+            const centerY = this.firePump.y;
+
+            for (let c = 0; c < cols; c++) {
+              for (let r = 0; r < rows; r++) {
+                const sx = startX + c * colSpacing;
+                const sy = Math.max(
+                  GameConfig.PLAYFIELD_TOP + 20,
+                  Math.min(GameConfig.PLAYFIELD_BOTTOM - 20, centerY + (r - 2) * rowSpacing)
+                );
+                this.mobs.push(new Mob(Team.FIRE, sx, sy, -GameConfig.MOB_SPEED * 1.1, 0));
+              }
+            }
+            this.spawnBurst(startX, centerY, "#facc15", 24);
+            this.floatingTexts.push(new FloatingText(startX - 135, centerY - 35, "FLAME ARMY!", GameConfig.COLORS.FIRE_PRIMARY));
+            sound.playVictory();
+          }
+        },
+
+        spawnBurst(x, y, color, count) {
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1.0 + Math.random() * 2.2;
+            this.particles.push(new Particle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, 4 + randInt(5), color));
+          }
+        },
+
+        countMobs(team) {
+          let count = 0;
+          for (let i = 0; i < this.mobs.length; i++) {
+            if (this.mobs[i].alive && this.mobs[i].team === team) count++;
+          }
+          return count;
+        },
+
+        spawnMobFromPump(team, pump, now) {
+          if (this.countMobs(team) >= GameConfig.MAX_MOBS_PER_TEAM) return;
+          pump.markSpawned(now);
+          const vx = team === Team.WATER ? GameConfig.MOB_SPEED : -GameConfig.MOB_SPEED;
+          const vy = (Math.random() - 0.5) * 0.35;
+          this.mobs.push(new Mob(team, pump.getSpawnX(), pump.y, vx, vy));
+        },
+
+        handlePlayerInput(now) {
+          if (this.pressedKeys.has("KeyW")) this.waterPump.moveUp();
+          if (this.pressedKeys.has("KeyS")) this.waterPump.moveDown();
+          if (this.pressedKeys.has("KeyD") && this.waterPump.canSpawn(now)) {
+            this.spawnMobFromPump(Team.WATER, this.waterPump, now);
+            sound.playWaterSpawn();
+          }
+
+          if (this.mode === Mode.TWO_PLAYER) {
+            if (this.pressedKeys.has("ArrowUp")) this.firePump.moveUp();
+            if (this.pressedKeys.has("ArrowDown")) this.firePump.moveDown();
+            if (this.pressedKeys.has("ArrowLeft") && this.firePump.canSpawn(now)) {
+              this.spawnMobFromPump(Team.FIRE, this.firePump, now);
+              sound.playFireSpawn();
+            }
+          }
+        },
+
+        updateFireAI(now) {
+          if (this.fireUltReady) {
+            this.activateUltimate(Team.FIRE);
+            return;
+          }
+
+          if (now - this.lastAiSpawnMs >= this.difficulty.aiSpawnIntervalMs) {
+            const positiveGates = this.gates.filter((g) => g.isPositive() && !g.isFaded());
+            if (positiveGates.length > 0) {
+              const target = positiveGates[randInt(positiveGates.length)];
+              this.aiTargetY = target.y + target.height / 2;
+            } else {
+              this.aiTargetY =
+                GameConfig.PLAYFIELD_TOP +
+                60 +
+                randInt(GameConfig.PLAYFIELD_BOTTOM - GameConfig.PLAYFIELD_TOP - 120);
+            }
+
+            if (this.firePump.canSpawn(now)) {
+              this.spawnMobFromPump(Team.FIRE, this.firePump, now);
+              this.lastAiSpawnMs = now;
+            }
+          }
+
+          if (this.firePump.y < this.aiTargetY - 6) this.firePump.moveDown();
+          else if (this.firePump.y > this.aiTargetY + 6) this.firePump.moveUp();
+        },
+
+        checkGateCollisions(mob, newlySpawned, now) {
+          for (let i = 0; i < this.gates.length; i++) {
+            const gate = this.gates[i];
+            if (gate.isFaded() || mob.hasPassedGate(gate.id)) continue;
+            if (!gate.intersects(mob)) continue;
+
+            mob.markGatePassed(gate.id);
+            gate.registerHit();
+            const delta = gate.netDelta;
+
+            if (delta > 0) {
+              if (gate.canTriggerPositive(mob.team, now)) {
+                const currentCount = this.countMobs(mob.team) + newlySpawned.length;
+                const toAdd = Math.min(delta, Math.max(0, GameConfig.MAX_MOBS_PER_TEAM - currentCount));
+                const dir = mob.team === Team.WATER ? 1.0 : -1.0;
+
+                for (let k = 0; k < toAdd; k++) {
+                  const sx = mob.x + dir * (10 + (k % 3) * 10);
+                  const offsetY = (k / 2 - toAdd / 4) * 12 + (Math.random() - 0.5) * 4;
+                  const extra = new Mob(mob.team, sx, mob.y + offsetY, mob.vx, (Math.random() - 0.5) * 0.45);
+                  extra.copyPassedGatesFrom(mob);
+                  newlySpawned.push(extra);
+                }
+
+                if (mob.team === Team.WATER) this.waterScore += 10 * delta;
+                else this.fireScore += 10 * delta;
+
+                this.floatingTexts.push(new FloatingText(gate.x, gate.y - 8, `+${delta}!`, GameConfig.COLORS.GATE_POS_TEXT));
+                sound.playGateBonus();
+              }
+            } else {
+              if (gate.consumeNegativeCharge()) {
+                mob.kill();
+                this.spawnBurst(mob.x, mob.y, GameConfig.COLORS.GATE_NEG_TEXT, 5);
+                this.floatingTexts.push(new FloatingText(mob.x, mob.y - 6, "-1", GameConfig.COLORS.GATE_NEG_TEXT));
+                sound.playGatePenalty();
+                if (gate.isExhausted()) {
+                  this.floatingTexts.push(new FloatingText(gate.x, gate.y, "Gate Used Up!", GameConfig.COLORS.GATE_NEG_TEXT));
+                }
+              }
+            }
+          }
+        },
+
+        checkBaseCollisions(mob) {
+          if (!mob.alive) return;
+          if (mob.team === Team.WATER && mob.x >= GameConfig.PANEL_WIDTH - GameConfig.BASE_WIDTH) {
+            mob.kill();
+            this.fireBaseHp = Math.max(0, this.fireBaseHp - 1);
+            this.waterScore += 15;
+            this.spawnBurst(mob.x, mob.y, GameConfig.COLORS.WATER_HIGHLIGHT, 8);
+            this.floatingTexts.push(new FloatingText(mob.x - 45, mob.y, "-1 HP", GameConfig.COLORS.WATER_PRIMARY));
+          } else if (mob.team === Team.FIRE && mob.x <= GameConfig.BASE_WIDTH) {
+            mob.kill();
+            this.waterBaseHp = Math.max(0, this.waterBaseHp - 1);
+            this.fireScore += 15;
+            this.spawnBurst(mob.x, mob.y, GameConfig.COLORS.FIRE_HIGHLIGHT, 8);
+            this.floatingTexts.push(new FloatingText(mob.x + 10, mob.y, "-1 HP", GameConfig.COLORS.FIRE_PRIMARY));
+          }
+        },
+
+        handleMobVsMobCollisions() {
+          for (let i = 0; i < this.mobs.length; i++) {
+            const a = this.mobs[i];
+            if (!a.alive) continue;
+            for (let j = i + 1; j < this.mobs.length; j++) {
+              const b = this.mobs[j];
+              if (!b.alive || a.team === b.team) continue;
+
+              if (a.collidesWith(b)) {
+                a.kill();
+                b.kill();
+                this.waterScore += 5;
+                this.fireScore += 5;
+
+                const midX = (a.x + b.x) / 2;
+                const midY = (a.y + b.y) / 2;
+
+                if (midX < GameConfig.MID_X) {
+                  if (!this.waterUltReady) {
+                    this.waterKills++;
+                    if (this.waterKills >= GameConfig.KILLS_FOR_ULTIMATE) {
+                      this.waterUltReady = true;
+                      this.launchFireworksFromTank(this.waterPump, true);
+                      this.floatingTexts.push(
+                        new FloatingText(GameConfig.WATER_PUMP_X - 25, this.waterPump.y - 45, "ARMY ATTACK READY (A)!", "#d97706")
+                      );
+                      sound.playVictory();
+                    }
+                  }
+                } else if (midX > GameConfig.MID_X) {
+                  if (!this.fireUltReady) {
+                    this.fireKills++;
+                    if (this.fireKills >= GameConfig.KILLS_FOR_ULTIMATE) {
+                      this.fireUltReady = true;
+                      this.launchFireworksFromTank(this.firePump, false);
+                      this.floatingTexts.push(
+                        new FloatingText(GameConfig.FIRE_PUMP_X - 155, this.firePump.y - 45, "ARMY ATTACK READY (RIGHT ARROW)!", "#d97706")
+                      );
+                      sound.playVictory();
+                    }
+                  }
+                }
+
+                this.spawnBurst(midX, midY, "#ffffff", 6);
+                sound.playSplash();
+                break;
+              }
+            }
+          }
+        },
+
+        updateEffects() {
+          for (let i = this.fireworks.length - 1; i >= 0; i--) {
+            const fw = this.fireworks[i];
+            fw.x += fw.vx;
+            fw.y += fw.vy;
+            fw.vy += 0.14;
+            fw.fuseFrames--;
+            this.particles.push(
+              new Particle(fw.x, fw.y, (Math.random() - 0.5) * 0.6, 0.5 + Math.random() * 0.8, 4, "#fef08a")
+            );
+            if (fw.fuseFrames <= 0) {
+              this.detonateFirework(fw);
+              this.fireworks.splice(i, 1);
+            }
+          }
+
+          for (let i = this.particles.length - 1; i >= 0; i--) {
+            this.particles[i].update();
+            if (!this.particles[i].isAlive()) this.particles.splice(i, 1);
+          }
+
+          for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
+            this.floatingTexts[i].update();
+            if (!this.floatingTexts[i].isAlive()) this.floatingTexts.splice(i, 1);
+          }
+        },
+
+        update(now) {
+          if (this.state !== State.PLAYING) return;
+
+          this.handlePlayerInput(now);
+          if (this.mode === Mode.VS_AI) {
+            this.updateFireAI(now);
+          }
+
+          for (let i = 0; i < this.gates.length; i++) {
+            this.gates[i].update(this.difficulty.gatesMove);
+          }
+          this.resolveGateCollisions();
+
+          const elapsedGate = now - this.lastGateRefreshMs;
+          const remainingGate = GameConfig.GATE_REFRESH_MS - elapsedGate;
+
+          if (remainingGate <= 4000 && remainingGate > 0 && !this.gateWarningAnnounced) {
+            this.gateWarningAnnounced = true;
+            this.floatingTexts.push(new FloatingText(GameConfig.MID_X - 95, GameConfig.PLAYFIELD_TOP + 34, "GATES ARE CHANGING!", "#d97706"));
+            sound.playGatePenalty();
+          }
+
+          if (elapsedGate >= GameConfig.GATE_REFRESH_MS) {
+            this.spawnGates();
+            this.lastGateRefreshMs = now;
+            this.gateWarningAnnounced = false;
+            this.floatingTexts.push(new FloatingText(GameConfig.MID_X - 75, GameConfig.PLAYFIELD_TOP + 34, "NEW GATES!", "#0f172a"));
+          }
+
+          if (!this.obstaclesActive && now - this.lastObstacleCycleMs >= GameConfig.OBSTACLE_INTERVAL_MS) {
+            this.spawnTemporaryObstacles();
+            this.obstaclesActive = true;
+            this.lastObstacleCycleMs = now;
+            this.floatingTexts.push(new FloatingText(GameConfig.MID_X - 85, GameConfig.PLAYFIELD_BOTTOM - 28, "Energy Shields Up!", "#1e293b"));
+          } else if (this.obstaclesActive && now - this.lastObstacleCycleMs >= GameConfig.OBSTACLE_DURATION_MS) {
+            this.obstacles = [];
+            this.obstaclesActive = false;
+            this.lastObstacleCycleMs = now;
+          }
+
+          const newlySpawned = [];
+          for (let i = 0; i < this.mobs.length; i++) {
+            const mob = this.mobs[i];
+            if (!mob.alive) continue;
+            mob.applyCrowdSeparation(this.mobs);
+            mob.update();
+
+            for (let j = 0; j < this.obstacles.length; j++) {
+              if (this.obstacles[j].handleMobInteraction(mob)) {
+                this.spawnBurst(mob.x, mob.y, "#facc15", 6);
+                sound.playSplash();
+                break;
+              }
+            }
+            if (!mob.alive) continue;
+
+            this.checkGateCollisions(mob, newlySpawned, now);
+            this.checkBaseCollisions(mob);
+          }
+
+          for (let i = 0; i < newlySpawned.length; i++) {
+            this.mobs.push(newlySpawned[i]);
+          }
+          this.obstacles = this.obstacles.filter((o) => !o.isDestroyed());
+
+          this.handleMobVsMobCollisions();
+          this.mobs = this.mobs.filter((m) => m.alive);
+          this.updateEffects();
+
+          if (this.waterBaseHp <= 0.001 || this.fireBaseHp <= 0.001) {
+            this.waterBaseHp = Math.max(0, this.waterBaseHp);
+            this.fireBaseHp = Math.max(0, this.fireBaseHp);
+            this.state = State.GAME_OVER;
+            if (this.fireBaseHp <= 0.001 && this.waterBaseHp <= 0.001) {
+              this.winnerText = "DRAW!";
+            } else if (this.fireBaseHp <= 0.001) {
+              this.winnerText = "WATER TEAM WINS!";
+            } else {
+              this.winnerText = "FIRE TEAM WINS!";
+            }
+            sound.playVictory();
+          }
+        },
+
+        // ============================================================
+        // 6. RENDERING
+        // ============================================================
+        render(now) {
+          const remainingGateMs =
+            this.state === State.SETUP
+              ? GameConfig.GATE_REFRESH_MS
+              : Math.max(0, GameConfig.GATE_REFRESH_MS - (now - this.lastGateRefreshMs));
+          const gatesExpiringSoon = this.state === State.PLAYING && remainingGateMs <= 4000;
+
+          // Split Arena
+          ctx.fillStyle = "#7dd3fc";
+          ctx.fillRect(0, GameConfig.HUD_HEIGHT, GameConfig.MID_X, GameConfig.PANEL_HEIGHT - GameConfig.HUD_HEIGHT);
+          ctx.fillStyle = "#fda47a";
+          ctx.fillRect(GameConfig.MID_X, GameConfig.HUD_HEIGHT, GameConfig.MID_X, GameConfig.PANEL_HEIGHT - GameConfig.HUD_HEIGHT);
+
+          // Dashed white center line
+          ctx.fillStyle = "#ffffff";
+          for (let y = 74; y < 690; y += 24) {
+            ctx.fillRect(GameConfig.MID_X - 2, y, 4, 14);
+          }
+
+          // Bases
+          drawRoundRect(ctx, 8, 78, 50, 610, 14);
+          ctx.fillStyle = "#0284c7";
+          ctx.fill();
+
+          drawRoundRect(ctx, 1142, 78, 50, 610, 14);
+          ctx.fillStyle = "#ea580c";
+          ctx.fill();
+
+          // HUD
+          this.drawHud(remainingGateMs);
+
+          // Obstacles & Gates
+          if (this.state !== State.SETUP) {
+            for (let i = 0; i < this.obstacles.length; i++) {
+              this.obstacles[i].draw(ctx);
+            }
+            for (let i = 0; i < this.gates.length; i++) {
+              this.gates[i].draw(ctx, gatesExpiringSoon, now);
+            }
+          }
+
+          // Pumps
+          this.waterPump.draw(ctx, now, this.waterKills / GameConfig.KILLS_FOR_ULTIMATE, this.waterUltReady);
+          this.firePump.draw(ctx, now, this.fireKills / GameConfig.KILLS_FOR_ULTIMATE, this.fireUltReady);
+
+          // Mobs
+          for (let i = 0; i < this.mobs.length; i++) {
+            if (this.mobs[i].alive) this.mobs[i].draw(ctx);
+          }
+
+          // Fireworks
+          for (let i = 0; i < this.fireworks.length; i++) {
+            const fw = this.fireworks[i];
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(fw.x, fw.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = fw.primaryColor;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(fw.x, fw.y, 6, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+
+          // Particles
+          for (let i = 0; i < this.particles.length; i++) {
+            this.particles[i].draw(ctx);
+          }
+
+          // Floating Texts
+          for (let i = 0; i < this.floatingTexts.length; i++) {
+            this.floatingTexts[i].draw(ctx);
+          }
+
+          // Overlays
+          if (this.state === State.SETUP) {
+            this.drawSetupScreen();
+          } else if (this.state === State.PAUSED) {
+            this.drawOverlay("GAME PAUSED", "Press P to continue", "Press R for the main menu.", "#0f172a");
+          } else if (this.state === State.GAME_OVER) {
+            const borderColor =
+              this.waterBaseHp <= 0.001 && this.fireBaseHp > 0.001
+                ? GameConfig.COLORS.FIRE_PRIMARY
+                : this.fireBaseHp <= 0.001 && this.waterBaseHp > 0.001
+                ? GameConfig.COLORS.WATER_PRIMARY
+                : "#0f172a";
+            this.drawOverlay(this.winnerText, null, "Press R for the main menu.", borderColor);
+          }
+        },
+
+        drawHud(remainingGateMs) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(0, 0, GameConfig.PANEL_WIDTH, GameConfig.HUD_HEIGHT);
+
+          this.drawHpBar(20, 8, 260, 24, this.waterBaseHp, "#0284c7", `Water HP: ${formatHp(this.waterBaseHp)}`);
+          this.drawHpBar(920, 8, 260, 24, this.fireBaseHp, "#ea580c", `Fire HP: ${formatHp(this.fireBaseHp)}`);
+
+          this.drawCenteredText(
+            this.waterUltReady ? "Ulti ready! (A)" : `Energy ${this.waterKills} / ${GameConfig.KILLS_FOR_ULTIMATE}`,
+            150, 52, 13, this.waterUltReady ? "#facc15" : "#ffffff"
+          );
+          this.drawCenteredText(
+            this.fireUltReady ? "Ulti ready! (Right Arrow)" : `Energy ${this.fireKills} / ${GameConfig.KILLS_FOR_ULTIMATE}`,
+            1050, 52, 13, this.fireUltReady ? "#facc15" : "#ffffff"
+          );
+          this.drawCenteredText(
+            `Water score ${this.waterScore}     Fire score ${this.fireScore}`,
+            600, 28, 16, "#ffffff"
+          );
+          this.drawCenteredText(
+            `Gate change: ${Math.ceil(remainingGateMs / 1000)} s`,
+            600, 52, 13, "#ffffff"
+          );
+        },
+
+        drawHpBar(x, y, w, h, hp, fill, text) {
+          drawRoundRect(ctx, x, y, w, h, 5);
+          ctx.fillStyle = "#334155";
+          ctx.fill();
+
+          const fillW = Math.max(0, w * (hp / GameConfig.MAX_BASE_HP));
+          if (fillW > 0) {
+            drawRoundRect(ctx, x, y, fillW, h, 5);
+            ctx.fillStyle = fill;
+            ctx.fill();
+          }
+
+          drawRoundRect(ctx, x, y, w, h, 5);
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 12px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(text, x + w / 2, y + h / 2 + 1);
+        },
+
+        drawCenteredText(text, x, y, size, color) {
+          ctx.fillStyle = color;
+          ctx.font = `bold ${size}px Inter, sans-serif`;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "alphabetic";
+          ctx.fillText(text, x, y);
+        },
+
+        drawSetupScreen() {
+          ctx.fillStyle = "rgba(15, 23, 42, 0.61)";
+          ctx.fillRect(0, GameConfig.HUD_HEIGHT, GameConfig.PANEL_WIDTH, GameConfig.PANEL_HEIGHT - GameConfig.HUD_HEIGHT);
+
+          const cardX = 270;
+          const cardY = 105;
+          const cardW = 660;
+          const cardH = 465;
+
+          // Drop shadow
+          ctx.fillStyle = "rgba(15, 23, 42, 0.37)";
+          drawRoundRect(ctx, cardX + 6, cardY + 8, cardW, cardH, 15);
+          ctx.fill();
+
+          // Card surface
+          const grad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
+          grad.addColorStop(0, "#ffffff");
+          grad.addColorStop(1, "#f1f5f9");
+          drawRoundRect(ctx, cardX, cardY, cardW, cardH, 15);
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.strokeStyle = "#0ea5e9";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+
+          this.drawCenteredText("WATER vs FIRE: GAME SETUP", cardX + cardW / 2, cardY + 52, 28, "#0f172a");
+
+          ctx.fillStyle = "#475569";
+          ctx.font = "14px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("Choose players and difficulty, then start the game!", cardX + cardW / 2, cardY + 80);
+
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "bold 15px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("1. SELECT PLAYERS:", 320, 222);
+
+          this.drawChoiceButton(this.buttons.mode1P, "1 PLAYER (vs Computer)", this.mode === Mode.VS_AI, "#0284c7", "#38bdf8");
+          this.drawChoiceButton(this.buttons.mode2P, "2 PLAYERS (Same Keyboard)", this.mode === Mode.TWO_PLAYER, "#ea580c", "#fb923c");
+
+          ctx.fillStyle = "#1e293b";
+          ctx.font = "bold 15px Inter, sans-serif";
+          ctx.textAlign = "left";
+          ctx.fillText("2. SELECT DIFFICULTY:", 320, 342);
+
+          this.drawChoiceButton(this.buttons.diffEasy, "EASY", this.difficulty === GameConfig.DIFFICULTY.EASY, "#16a34a", "#4ade80");
+          this.drawChoiceButton(this.buttons.diffMed, "MEDIUM", this.difficulty === GameConfig.DIFFICULTY.MEDIUM, "#d97706", "#fbbf24");
+          this.drawChoiceButton(this.buttons.diffHard, "HARD", this.difficulty === GameConfig.DIFFICULTY.HARD, "#dc2626", "#f87171");
+
+          // Start Button
+          const sb = this.buttons.startGame;
+          const startGrad = ctx.createLinearGradient(sb.x, sb.y, sb.x, sb.y + sb.h);
+          startGrad.addColorStop(0, "#10b981");
+          startGrad.addColorStop(1, "#059669");
+          drawRoundRect(ctx, sb.x, sb.y, sb.w, sb.h, 11);
+          ctx.fillStyle = startGrad;
+          ctx.fill();
+          ctx.strokeStyle = "#d1fae5";
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 22px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText("START GAME  ▶", sb.x + sb.w / 2, sb.y + sb.h / 2 + 1);
+
+          // Bottom hint
+          ctx.textBaseline = "alphabetic";
+          ctx.fillStyle = "#64748b";
+          ctx.font = "12px Inter, sans-serif";
+          const hint =
+            this.mode === Mode.VS_AI
+              ? "Water (Left): W / S Move  |  D Fire  |  A Ulti"
+              : "Water (Left): W/S + D Fire (A Ulti)   |   Fire (Right): Up/Down + Left Arrow Fire (Right Arrow Ulti)";
+          ctx.fillText(hint, cardX + cardW / 2, cardY + cardH - 16);
+        },
+
+        drawChoiceButton(rect, label, selected, colorDark, colorLight) {
+          drawRoundRect(ctx, rect.x, rect.y, rect.w, rect.h, 8);
+          if (selected) {
+            const g = ctx.createLinearGradient(rect.x, rect.y, rect.x, rect.y + rect.h);
+            g.addColorStop(0, colorLight);
+            g.addColorStop(1, colorDark);
+            ctx.fillStyle = g;
+            ctx.fill();
+            ctx.strokeStyle = "#facc15";
+            ctx.lineWidth = 3.2;
+            ctx.stroke();
+            ctx.fillStyle = "#ffffff";
+          } else {
+            ctx.fillStyle = "#e2e8f0";
+            ctx.fill();
+            ctx.strokeStyle = "#94a3b8";
+            ctx.lineWidth = 1.8;
+            ctx.stroke();
+            ctx.fillStyle = "#334155";
+          }
+
+          ctx.font = "bold 15px Inter, sans-serif";
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+          ctx.fillText(label, rect.x + rect.w / 2, rect.y + rect.h / 2 + 1);
+          ctx.textBaseline = "alphabetic";
+        },
+
+        drawOverlay(title, line1, line2, borderColor) {
+          drawRoundRect(ctx, 250, 280, 700, 170, 24);
+          ctx.fillStyle = "rgba(15, 23, 42, 0.92)";
+          ctx.fill();
+          ctx.strokeStyle = borderColor;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          this.drawCenteredText(title, 600, 345, 34, "#ffffff");
+          if (line1) this.drawCenteredText(line1, 600, 387, 17, "#ffffff");
+          this.drawCenteredText(line2, 600, 420, 13, "#cbd5e1");
+        }
+      };
+
+      // ============================================================
+      // 7. INPUT & UI BINDINGS
+      // ============================================================
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        return {
+          x: (e.clientX - rect.left) * (GameConfig.PANEL_WIDTH / rect.width),
+          y: (e.clientY - rect.top) * (GameConfig.PANEL_HEIGHT / rect.height)
+        };
+      }
+
+      function hitRect(pt, r) {
+        return pt.x >= r.x && pt.x <= r.x + r.w && pt.y >= r.y && pt.y <= r.y + r.h;
+      }
+
+      window.addEventListener("keydown", (e) => {
+        const code = e.code;
+        if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"].includes(code)) {
+          e.preventDefault();
+        }
+        game.pressedKeys.add(code);
+
+        if (code === "KeyR") {
+          game.openSetupScreen();
+          return;
+        }
+
+        if (game.state === State.SETUP) {
+          if (code === "Digit1") game.mode = Mode.VS_AI;
+          else if (code === "Digit2") game.mode = Mode.TWO_PLAYER;
+          else if (code === "Enter") game.beginMatchNow();
+          return;
+        }
+
+        if (code === "KeyP") {
+          game.togglePause();
+        } else if (game.state === State.PLAYING) {
+          if (code === "KeyA" && game.waterUltReady) {
+            game.activateUltimate(Team.WATER);
+          }
+          if (code === "ArrowRight" && game.mode === Mode.TWO_PLAYER && game.fireUltReady) {
+            game.activateUltimate(Team.FIRE);
+          }
+        }
+      });
+
+      window.addEventListener("keyup", (e) => {
+        game.pressedKeys.delete(e.code);
+      });
+
+      canvas.addEventListener("pointerdown", (e) => {
+        if (game.state !== State.SETUP) return;
+        sound.ensureContext();
+        const pt = getCanvasPoint(e);
+        const b = game.buttons;
+
+        if (hitRect(pt, b.mode1P)) {
+          game.mode = Mode.VS_AI;
+          sound.playWaterSpawn();
+        } else if (hitRect(pt, b.mode2P)) {
+          game.mode = Mode.TWO_PLAYER;
+          sound.playFireSpawn();
+        } else if (hitRect(pt, b.diffEasy)) {
+          game.difficulty = GameConfig.DIFFICULTY.EASY;
+          sound.playWaterSpawn();
+        } else if (hitRect(pt, b.diffMed)) {
+          game.difficulty = GameConfig.DIFFICULTY.MEDIUM;
+          sound.playWaterSpawn();
+        } else if (hitRect(pt, b.diffHard)) {
+          game.difficulty = GameConfig.DIFFICULTY.HARD;
+          sound.playFireSpawn();
+        } else if (hitRect(pt, b.startGame)) {
+          game.beginMatchNow();
+        }
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (game.state !== State.SETUP) {
+          canvas.style.cursor = "default";
+          return;
+        }
+        const pt = getCanvasPoint(e);
+        const b = game.buttons;
+        const over =
+          hitRect(pt, b.mode1P) ||
+          hitRect(pt, b.mode2P) ||
+          hitRect(pt, b.diffEasy) ||
+          hitRect(pt, b.diffMed) ||
+          hitRect(pt, b.diffHard) ||
+          hitRect(pt, b.startGame);
+        canvas.style.cursor = over ? "pointer" : "default";
+      });
+
+      // Header Buttons
+      const btnMenu = document.getElementById("btnMenu");
+      const btnPause = document.getElementById("btnPause");
+      const pauseIcon = document.getElementById("pauseIcon");
+      const pauseLabel = document.getElementById("pauseLabel");
+      const btnHowTo = document.getElementById("btnHowTo");
+      const btnSound = document.getElementById("btnSound");
+      const soundIcon = document.getElementById("soundIcon");
+      const soundLabel = document.getElementById("soundLabel");
+
+      const howToModal = document.getElementById("howToModal");
+      const closeModalX = document.getElementById("closeModalX");
+      const closeModalBtn = document.getElementById("closeModalBtn");
+      let pausedBeforeModal = false;
+
+      function updatePauseButtonUI() {
+        if (game.state === State.PAUSED) {
+          pauseIcon.textContent = "▶";
+          pauseLabel.innerHTML = 'Resume <span class="text-slate-400 hidden sm:inline">(P)</span>';
+        } else {
+          pauseIcon.textContent = "⏸";
+          pauseLabel.innerHTML = 'Pause <span class="text-slate-400 hidden sm:inline">(P)</span>';
+        }
+      }
+
+      btnMenu.addEventListener("click", () => game.openSetupScreen());
+      btnPause.addEventListener("click", () => game.togglePause());
+
+      btnSound.addEventListener("click", () => {
+        const muted = sound.toggleMute();
+        soundIcon.textContent = muted ? "🔇" : "🔊";
+        soundLabel.textContent = muted ? "Muted" : "Sound ON";
+        btnSound.classList.toggle("bg-emerald-600/90", !muted);
+        btnSound.classList.toggle("hover:bg-emerald-500", !muted);
+        btnSound.classList.toggle("border-emerald-400/50", !muted);
+        btnSound.classList.toggle("bg-slate-700", muted);
+        btnSound.classList.toggle("hover:bg-slate-600", muted);
+        btnSound.classList.toggle("border-slate-500/60", muted);
+        canvas.focus();
+      });
+
+      function openModal() {
+        pausedBeforeModal = game.state === State.PLAYING;
+        if (pausedBeforeModal) {
+          game.state = State.PAUSED;
+          updatePauseButtonUI();
+        }
+        howToModal.classList.remove("hidden");
+        howToModal.classList.add("flex");
+      }
+
+      function closeModal() {
+        howToModal.classList.add("hidden");
+        howToModal.classList.remove("flex");
+        if (pausedBeforeModal && game.state === State.PAUSED) {
+          game.state = State.PLAYING;
+          updatePauseButtonUI();
+        }
+        canvas.focus();
+      }
+
+      btnHowTo.addEventListener("click", openModal);
+      closeModalX.addEventListener("click", closeModal);
+      closeModalBtn.addEventListener("click", closeModal);
+      howToModal.addEventListener("click", (e) => {
+        if (e.target === howToModal) closeModal();
+      });
+
+      // ============================================================
+      // 8. FIXED-TIMESTEP ANIMATION LOOP
+      // ============================================================
+      let lastFrameTime = performance.now();
+      let accumulator = 0;
+
+      function gameLoop(now) {
+        const delta = Math.min(100, now - lastFrameTime);
+        lastFrameTime = now;
+        accumulator += delta;
+
+        while (accumulator >= GameConfig.TICK_MS) {
+          game.update(now);
+          accumulator -= GameConfig.TICK_MS;
+        }
+
+        game.render(now);
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Initialize & Start
+      game.initObjects();
+      requestAnimationFrame(gameLoop);
+    })();
+</script>
+</body>
+</html>
